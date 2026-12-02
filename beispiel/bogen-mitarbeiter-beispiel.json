@@ -1,0 +1,52 @@
+{
+  "version": 1,
+  "rolle": "mitarbeiter",
+  "meta": {
+    "datum": "2026-12-02",
+    "name": "Max Mustermann",
+    "taetigkeit": "Tischlergeselle"
+  },
+  "leistung": {
+    "qualitaet": 5,
+    "tempo": 4,
+    "selbststaendig": 4,
+    "mitdenken": 3,
+    "maschinen": 5,
+    "sicherheit": 2,
+    "material": 3,
+    "zuverlaessig": 5,
+    "team": 4,
+    "kommunikation": 3,
+    "montage": 4,
+    "lernen": 4
+  },
+  "leistung_anm": {
+    "qualitaet": "Küche Schmidt: Zarge nachgearbeitet"
+  },
+  "betrieb": {
+    "klima": 4,
+    "zusammenarbeit": 3,
+    "info": 2,
+    "planung": 2,
+    "rueckmeldung": 2,
+    "aufgaben": 4,
+    "werkstatt": 3,
+    "arbeitszeit": 4,
+    "bezahlung": 2,
+    "entwicklung": 3
+  },
+  "betrieb_anm": {},
+  "offen": {
+    "rb_gut": "Einbauschrank Müller, Kunde hat sich extra bedankt.",
+    "vb_drei": "1. Plattenlager sortieren\n2. Zuschnittliste am Vortag\n3. Absaugung Halle 2",
+    "e_aufgaben": "CNC und Arbeitsvorbereitung"
+  },
+  "ziele": [
+    {
+      "ziel": "CNC selbstständig programmieren"
+    },
+    {},
+    {}
+  ],
+  "exportiert": "2026-12-02T01:16:45.363Z"
+}

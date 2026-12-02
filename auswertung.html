@@ -1,0 +1,262 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Jahresgespräch – Auswertung</title>
+<style>
+  :root { --bg:#f6f4ef; --card:#fff; --text:#1f1d1a; --muted:#6b665e; --line:#dcd7cd; --accent:#8a5a2b; --accent2:#e9dccb;
+          --einig:#2e7d4f; --einigbg:#e3f1e8; --nah:#8a7a1e; --nahbg:#f4efd4; --weit:#b23a2e; --weitbg:#f8e1de; --nb:#888; --nbbg:#eee; }
+  * { box-sizing: border-box; }
+  body { margin:0; font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; background:var(--bg); color:var(--text); line-height:1.45; }
+  .wrap { max-width: 1000px; margin: 0 auto; padding: 16px; }
+  h1 { font-size: 1.6rem; margin: 0 0 4px; }
+  h2 { font-size: 1.2rem; margin: 32px 0 8px; border-bottom: 2px solid var(--accent); padding-bottom: 4px; }
+  h3 { font-size: 1rem; margin: 14px 0 6px; }
+  p.sub { color: var(--muted); margin: 0 0 16px; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 14px 16px; margin: 10px 0; }
+  .drop { border: 2px dashed var(--accent); border-radius: 12px; padding: 24px; text-align: center; background: #fff; cursor: pointer; }
+  .drop.ok { border-style: solid; }
+  .slots { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 12px; }
+  .slot { border: 1px solid var(--line); border-radius: 8px; padding: 10px; background: #faf8f4; font-size: .92rem; }
+  .slot b { display: block; }
+  .slot.voll { border-color: var(--einig); background: var(--einigbg); }
+  table { width: 100%; border-collapse: collapse; background: #fff; font-size: .93rem; }
+  th, td { border: 1px solid var(--line); padding: 7px 9px; vertical-align: top; text-align: left; }
+  th { background: var(--accent2); font-weight: 600; }
+  td.num { text-align: center; font-weight: 600; font-size: 1.05rem; width: 70px; }
+  td.anm { color: var(--muted); font-size: .88rem; }
+  .tag { display: inline-block; border-radius: 6px; padding: 2px 8px; font-size: .82rem; font-weight: 600; white-space: nowrap; }
+  .t0 { background: var(--einigbg); color: var(--einig); } .t1 { background: var(--nahbg); color: var(--nah); } .t2 { background: var(--weitbg); color: var(--weit); } .tnb { background: var(--nbbg); color: var(--nb); }
+  tr.r2 td { background: #fff7f6; }
+  .kpi { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; }
+  .kpi div { background: #fff; border: 1px solid var(--line); border-radius: 10px; padding: 12px; text-align: center; }
+  .kpi b { display: block; font-size: 1.7rem; }
+  .kpi small { color: var(--muted); }
+  .kpi .e b { color: var(--einig); } .kpi .n b { color: var(--nah); } .kpi .w b { color: var(--weit); }
+  .zwei { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .zwei .card { margin: 0; }
+  .zwei .card small { color: var(--muted); display: block; margin-bottom: 4px; }
+  .antwort { white-space: pre-wrap; }
+  .leer { color: var(--nb); font-style: italic; }
+  .toolbar { position: sticky; top: 0; z-index: 5; background: var(--bg); padding: 10px 0; border-bottom: 1px solid var(--line); display: flex; gap: 8px; flex-wrap: wrap; }
+  button { font: inherit; border: 1px solid var(--accent); background: var(--accent); color: #fff; border-radius: 8px; padding: 8px 14px; cursor: pointer; }
+  button.sec { background: #fff; color: var(--accent); }
+  .warn { background: var(--weitbg); color: var(--weit); border-radius: 8px; padding: 8px 12px; margin: 10px 0; }
+  ol.agenda li { margin: 6px 0; }
+  @media (max-width: 640px) { .zwei, .slots { grid-template-columns: 1fr; } td.anm { display: none; } }
+  @media print { .toolbar, .noprint { display: none !important; } body { background: #fff; } .card, tr { break-inside: avoid; } }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="noprint">
+    <h1>Jahresgespräch: Auswertung</h1>
+    <p class="sub">Beide Bögen laden. Die Seite legt Selbst- und Fremdeinschätzung nebeneinander und zeigt, wo beide das Gleiche sehen und wo die Meinungen auseinandergehen. Nichts wird hochgeladen, alles passiert in diesem Browser.</p>
+    <div class="drop" id="drop">
+      <b>Dateien hier ablegen oder klicken</b><br><span style="color:var(--muted)">bogen-mitarbeiter-….json und bogen-chef-….json (beide zusammen oder nacheinander)</span>
+      <input type="file" id="files" accept="application/json,.json" multiple style="display:none">
+      <div class="slots">
+        <div class="slot" id="slotMa"><b>Mitarbeiter-Bogen</b><span>noch nicht geladen</span></div>
+        <div class="slot" id="slotChef"><b>Chef-Bogen</b><span>noch nicht geladen</span></div>
+      </div>
+    </div>
+  </div>
+  <div id="out"></div>
+</div>
+<script src="fragen.js"></script>
+<script>
+(function () {
+  const J = window.JG;
+  const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  let ma = null, chef = null, sortDiff = true;
+  const drop = document.getElementById('drop'), files = document.getElementById('files'), out = document.getElementById('out');
+
+  drop.addEventListener('click', e => { if (e.target.tagName !== 'INPUT') files.click(); });
+  drop.addEventListener('dragover', e => { e.preventDefault(); drop.classList.add('ok'); });
+  drop.addEventListener('dragleave', () => drop.classList.remove('ok'));
+  drop.addEventListener('drop', e => { e.preventDefault(); drop.classList.remove('ok'); laden(e.dataTransfer.files); });
+  files.addEventListener('change', e => laden(e.target.files));
+
+  function laden(list) {
+    Array.from(list).forEach(f => f.text().then(t => {
+      let d; try { d = JSON.parse(t); } catch (e) { alert(f.name + ': keine gültige Bogen-Datei.'); return; }
+      if (d.rolle === 'mitarbeiter') { ma = d; slot('slotMa', f.name, d); }
+      else if (d.rolle === 'chef') { chef = d; slot('slotChef', f.name, d); }
+      else { alert(f.name + ': Rolle nicht erkannt.'); return; }
+      render();
+    }));
+  }
+  function slot(id, name, d) {
+    const el = document.getElementById(id); el.classList.add('voll');
+    el.innerHTML = `<b>${id === 'slotMa' ? 'Mitarbeiter-Bogen' : 'Chef-Bogen'}</b>${esc(name)}<br><span style="color:var(--muted)">${esc(d.meta && d.meta.name)} · ${esc(d.meta && d.meta.datum)}</span>`;
+  }
+
+  // ---- Vergleichslogik ----
+  function wert(d, grp, id) { const v = d && d[grp] ? d[grp][id] : undefined; return (v === undefined || v === null || v === '') ? null : v; }
+  function vergleich(a, b) {
+    if (a === null || b === null) return { kat: 'offen', text: 'Nicht bewertet', diff: null };
+    if (a === 'nb' || b === 'nb') return { kat: 'nb', text: 'Nicht vergleichbar', diff: null };
+    const diff = Math.abs(a - b);
+    if (diff === 0) return { kat: 0, text: 'Einig', diff };
+    if (diff === 1) return { kat: 1, text: 'Nah dran', diff };
+    return { kat: 2, text: diff >= 3 ? 'Weit auseinander' : 'Auseinander', diff };
+  }
+  function richtung(a, b, art) {
+    if (a === null || b === null || a === 'nb' || b === 'nb' || a === b) return '';
+    if (art === 'leistung') return a > b ? 'Mitarbeiter sieht sich besser' : 'Chef sieht ihn besser';
+    return a > b ? 'Mitarbeiter zufriedener als der Chef annimmt' : 'Chef sieht es positiver als der Mitarbeiter';
+  }
+  function zeilen(liste, grp, anmGrp, art) {
+    const rows = liste.map(k => {
+      const a = wert(ma, grp, k.id), b = wert(chef, grp, k.id), v = vergleich(a, b);
+      return { k, a, b, v, r: richtung(a, b, art), anmA: wert(ma, anmGrp, k.id), anmB: wert(chef, anmGrp, k.id) };
+    });
+    if (sortDiff) rows.sort((x, y) => (y.v.diff ?? -1) - (x.v.diff ?? -1));
+    return rows;
+  }
+  function zaehlen(rows) {
+    const z = { 0: 0, 1: 0, 2: 0, nb: 0, offen: 0 };
+    rows.forEach(r => z[r.v.kat]++);
+    return z;
+  }
+  function mittel(rows, key) {
+    const w = rows.map(r => r[key]).filter(v => typeof v === 'number');
+    return w.length ? (w.reduce((s, v) => s + v, 0) / w.length).toFixed(1) : '–';
+  }
+  const zeig = v => v === null ? '<span class="leer">–</span>' : v === 'nb' ? '<span class="leer">n. b.</span>' : v;
+  const tag = v => `<span class="tag t${v.kat === 'nb' || v.kat === 'offen' ? 'nb' : v.kat}">${v.text}</span>`;
+
+  function tabelle(rows, spalteA, spalteB) {
+    return `<table><thead><tr><th>Kriterium</th><th>${spalteA}</th><th>${spalteB}</th><th>Einordnung</th><th class="anmth">Anmerkungen</th></tr></thead><tbody>` +
+      rows.map(r => `<tr class="r${r.v.kat}"><td><b>${esc(r.k.name)}</b>${r.k.mess ? `<br><small style="color:var(--muted)">${esc(r.k.mess)}</small>` : ''}</td>
+        <td class="num">${zeig(r.a)}</td><td class="num">${zeig(r.b)}</td>
+        <td>${tag(r.v)}${r.r ? `<br><small style="color:var(--muted)">${r.r}</small>` : ''}</td>
+        <td class="anm">${r.anmA ? `<b>MA:</b> ${esc(r.anmA)}<br>` : ''}${r.anmB ? `<b>Chef:</b> ${esc(r.anmB)}` : ''}</td></tr>`).join('') +
+      `</tbody></table>`;
+  }
+  function kpis(z, rows) {
+    return `<div class="kpi">
+      <div class="e"><b>${z[0]}</b><small>einig</small></div>
+      <div class="n"><b>${z[1]}</b><small>nah dran (1 Punkt)</small></div>
+      <div class="w"><b>${z[2]}</b><small>auseinander (ab 2 Punkte)</small></div>
+      <div><b>${mittel(rows, 'a')} / ${mittel(rows, 'b')}</b><small>Schnitt Mitarbeiter / Chef</small></div>
+      ${(z.nb + z.offen) ? `<div><b>${z.nb + z.offen}</b><small>nicht vergleichbar / offen</small></div>` : ''}
+    </div>`;
+  }
+  function antwort(d, id) { const v = wert(d, 'offen', id); return v ? `<div class="antwort">${esc(v)}</div>` : '<div class="leer">keine Antwort</div>'; }
+  function paar(titel, linksLabel, links, rechtsLabel, rechts) {
+    return `<h3>${esc(titel)}</h3><div class="zwei"><div class="card"><small>${linksLabel}</small>${links}</div><div class="card"><small>${rechtsLabel}</small>${rechts}</div></div>`;
+  }
+
+  function render() {
+    if (!ma || !chef) {
+      out.innerHTML = (ma || chef) ? `<p class="sub">Ein Bogen fehlt noch. ${ma ? 'Der Chef-Bogen' : 'Der Mitarbeiter-Bogen'} wird für den Vergleich gebraucht.</p>` : '';
+      return;
+    }
+    const L = zeilen(J.KRITERIEN, 'leistung', 'leistung_anm', 'leistung');
+    const B = zeilen(J.BETRIEB, 'betrieb', 'betrieb_anm', 'betrieb');
+    const zL = zaehlen(L), zB = zaehlen(B);
+    const nameMa = ma.meta.name || '', nameChef = chef.meta.name || '';
+    const warn = nameMa && nameChef && nameMa.trim().toLowerCase() !== nameChef.trim().toLowerCase()
+      ? `<div class="warn">Achtung: Der Mitarbeiter-Bogen ist von „${esc(nameMa)}“, der Chef-Bogen bewertet „${esc(nameChef)}“. Passen die Dateien zusammen?</div>` : '';
+
+    // Agenda
+    const agenda = [];
+    L.filter(r => r.v.kat === 2).forEach(r => agenda.push(`<b>${esc(r.k.name)}</b>: Mitarbeiter ${r.a}, Chef ${r.b}. ${r.r}. Woher kommt der unterschiedliche Blick?`));
+    B.filter(r => r.v.kat === 2).forEach(r => agenda.push(`<b>${esc(r.k.name)}</b>: Mitarbeiter ${r.a}, Chef ${r.b}. ${r.r}.`));
+    L.filter(r => r.v.kat === 0 && typeof r.a === 'number' && r.a <= 2).forEach(r => agenda.push(`<b>${esc(r.k.name)}</b>: Beide sehen hier ein Problem (${r.a}). Was ändern wir konkret?`));
+    L.filter(r => r.v.kat === 0 && typeof r.a === 'number' && r.a >= 5).forEach(r => agenda.push(`<b>${esc(r.k.name)}</b>: Beide geben 5. Aussprechen, nicht übergehen.`));
+    if (wert(ma, 'offen', 'vb_drei') || wert(ma, 'offen', 'vb_idee')) agenda.push('Verbesserungsvorschläge des Mitarbeiters durchgehen. Jeder Vorschlag bekommt eine Antwort: Ja, Nein mit Grund, oder Prüfen bis wann.');
+    if (wert(chef, 'offen', 'an_schiebe')) agenda.push('Das Thema, das der Chef vor sich herschiebt, ansprechen.');
+    agenda.push('Ziele abgleichen: Was der Mitarbeiter will und was der Chef vorhat, auf höchstens drei gemeinsame Ziele bringen.');
+
+    // Einzelantworten, die kein Gegenstück haben
+    const inPaar = { ma: new Set(J.PAARE.map(p => p.ma)), chef: new Set(J.PAARE.map(p => p.chef)) };
+    const restMa = J.OFFEN.mitarbeiter.flatMap(b => b.fragen).filter(f => !inPaar.ma.has(f.id));
+    const restChef = J.OFFEN.chef.flatMap(b => b.fragen).filter(f => !inPaar.chef.has(f.id));
+
+    out.innerHTML = `
+      <div class="toolbar noprint">
+        <button type="button" onclick="window.print()">Drucken / als PDF speichern</button>
+        <button type="button" class="sec" id="btnMd">Als Markdown herunterladen</button>
+        <button type="button" class="sec" id="btnSort">${sortDiff ? 'In Bogen-Reihenfolge zeigen' : 'Nach Abstand sortieren'}</button>
+      </div>
+      <h1>Auswertung Jahresgespräch: ${esc(nameMa || nameChef)}</h1>
+      <p class="sub">${esc(ma.meta.taetigkeit || chef.meta.taetigkeit || '')} · Mitarbeiter-Bogen vom ${esc(ma.meta.datum)} · Chef-Bogen vom ${esc(chef.meta.datum)}</p>
+      ${warn}
+
+      <h2>Auf einen Blick: Leistung</h2>
+      ${kpis(zL, L)}
+      <h2>Auf einen Blick: Betrieb und Zusammenarbeit</h2>
+      ${kpis(zB, B)}
+
+      <h2>Gesprächsagenda (aus den Abweichungen abgeleitet)</h2>
+      <div class="card"><ol class="agenda">${agenda.map(a => `<li>${a}</li>`).join('')}</ol></div>
+
+      <h2>Leistung: Selbst- und Fremdeinschätzung</h2>
+      <p class="sub">${sortDiff ? 'Größte Abweichung zuerst.' : 'Reihenfolge wie im Bogen.'} Rot hinterlegt: zwei oder mehr Punkte Abstand.</p>
+      ${tabelle(L, 'Mitarbeiter (selbst)', 'Chef')}
+
+      <h2>Betrieb und Zusammenarbeit</h2>
+      <p class="sub">Links, wie zufrieden der Mitarbeiter ist. Rechts, wie der Chef seinen eigenen Teil einschätzt. Interessant ist vor allem, wo der Chef es positiver sieht als der Mitarbeiter.</p>
+      ${tabelle(B, 'Mitarbeiter', 'Chef (Selbstkritik)')}
+
+      <h2>Offene Antworten nebeneinander</h2>
+      ${J.PAARE.map(p => paar(p.titel, 'Mitarbeiter', antwort(ma, p.ma), 'Chef', antwort(chef, p.chef))).join('')}
+
+      <h2>Weitere Antworten</h2>
+      <div class="zwei">
+        <div class="card"><small>Mitarbeiter</small>${restMa.map(f => `<h3>${esc(f.text)}</h3>${antwort(ma, f.id)}`).join('')}</div>
+        <div class="card"><small>Chef</small>${restChef.map(f => `<h3>${esc(f.text)}</h3>${antwort(chef, f.id)}`).join('')}</div>
+      </div>
+
+      <h2>Ziele für das nächste Jahr</h2>
+      <div class="zwei">
+        <div class="card"><small>Ziele des Mitarbeiters</small>${ziele(ma, 'mitarbeiter')}</div>
+        <div class="card"><small>Ziele aus Chef-Sicht</small>${ziele(chef, 'chef')}</div>
+      </div>
+
+      <h2>Vereinbarungen (im Gespräch ausfüllen)</h2>
+      <table><thead><tr><th>Was wird gemacht?</th><th>Wer?</th><th>Bis wann?</th><th>Stand beim Halbjahres-Check</th></tr></thead>
+      <tbody>${[1,2,3,4].map(i => `<tr><td contenteditable="true" style="min-height:2em">&nbsp;</td><td contenteditable="true">&nbsp;</td><td contenteditable="true">&nbsp;</td><td contenteditable="true">&nbsp;</td></tr>`).join('')}</tbody></table>
+      <p class="sub" style="margin-top:8px">Die Zellen lassen sich direkt beschreiben und mit „Drucken“ festhalten.</p>`;
+
+    document.getElementById('btnSort').onclick = () => { sortDiff = !sortDiff; render(); };
+    document.getElementById('btnMd').onclick = () => markdown(L, B, agenda);
+  }
+
+  function ziele(d, rolle) {
+    const z = (d.ziele || []).filter(x => x && Object.values(x).some(v => v && v.trim()));
+    if (!z.length) return '<div class="leer">keine Ziele eingetragen</div>';
+    return z.map((x, i) => `<h3>Ziel ${i + 1}</h3>` + J.ZIELE[rolle].map(f => x[f.id] ? `<div><small>${esc(f.label)}</small><div class="antwort">${esc(x[f.id])}</div></div>` : '').join('')).join('');
+  }
+
+  function markdown(L, B, agenda) {
+    const strip = s => String(s).replace(/<[^>]+>/g, '');
+    const w = v => v === null ? '–' : v === 'nb' ? 'n. b.' : v;
+    const name = ma.meta.name || chef.meta.name || '';
+    let m = `# Auswertung Jahresgespräch: ${name}\n\n`;
+    m += `Mitarbeiter-Bogen vom ${ma.meta.datum || '?'}, Chef-Bogen vom ${chef.meta.datum || '?'}\n\n`;
+    m += `## Gesprächsagenda\n\n` + agenda.map((a, i) => `${i + 1}. ${strip(a)}`).join('\n') + '\n\n';
+    const tab = rows => `| Kriterium | Mitarbeiter | Chef | Einordnung | Anmerkungen |\n| --- | --- | --- | --- | --- |\n` +
+      rows.map(r => `| ${r.k.name} | ${w(r.a)} | ${w(r.b)} | ${r.v.text}${r.r ? ' (' + r.r + ')' : ''} | ${[r.anmA ? 'MA: ' + r.anmA : '', r.anmB ? 'Chef: ' + r.anmB : ''].filter(Boolean).join(' / ').replace(/\n/g, ' ')} |`).join('\n') + '\n\n';
+    m += `## Leistung\n\n` + tab(L) + `## Betrieb und Zusammenarbeit\n\n` + tab(B);
+    m += `## Offene Antworten\n\n`;
+    J.PAARE.forEach(p => { m += `### ${p.titel}\n\n**Mitarbeiter:** ${wert(ma, 'offen', p.ma) || '–'}\n\n**Chef:** ${wert(chef, 'offen', p.chef) || '–'}\n\n`; });
+    m += `## Ziele\n\n**Mitarbeiter:**\n\n` + zieleMd(ma, 'mitarbeiter') + `\n**Chef:**\n\n` + zieleMd(chef, 'chef');
+    m += `\n## Vereinbarungen\n\n| Was wird gemacht? | Wer? | Bis wann? | Stand beim Halbjahres-Check |\n| --- | --- | --- | --- |\n| | | | |\n| | | | |\n| | | | |\n`;
+    const blob = new Blob([m], { type: 'text/markdown' });
+    const a = document.createElement('a'); a.href = URL.createObjectURL(blob);
+    a.download = `auswertung-${(name || 'ohne-name').toLowerCase().replace(/[^a-z0-9äöüß]+/gi, '-')}-${new Date().toISOString().slice(0, 10)}.md`;
+    document.body.appendChild(a); a.click(); a.remove();
+  }
+  function zieleMd(d, rolle) {
+    const z = (d.ziele || []).filter(x => x && Object.values(x).some(v => v && v.trim()));
+    if (!z.length) return '– keine Ziele eingetragen\n';
+    return z.map((x, i) => `${i + 1}. ` + J.ZIELE[rolle].map(f => x[f.id] ? `${f.label}: ${x[f.id]}` : '').filter(Boolean).join(' · ')).join('\n') + '\n';
+  }
+})();
+</script>
+</body>
+</html>

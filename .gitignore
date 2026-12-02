@@ -1,0 +1,3 @@
+ausgefuellt/
+*.json
+!beispiel/*.json

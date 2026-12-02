@@ -1,0 +1,224 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Jahresgespräch – Bogen</title>
+<style>
+  :root { --bg:#f6f4ef; --card:#fff; --text:#1f1d1a; --muted:#6b665e; --line:#dcd7cd; --accent:#8a5a2b; --accent2:#e9dccb; --ok:#2e7d4f; --warn:#b26a00; }
+  * { box-sizing: border-box; }
+  body { margin:0; font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; background:var(--bg); color:var(--text); line-height:1.45; }
+  .wrap { max-width: 860px; margin: 0 auto; padding: 16px; }
+  h1 { font-size: 1.6rem; margin: 0 0 4px; }
+  h2 { font-size: 1.2rem; margin: 32px 0 8px; border-bottom: 2px solid var(--accent); padding-bottom: 4px; }
+  h3 { font-size: 1rem; margin: 0 0 4px; }
+  p.sub { color: var(--muted); margin: 0 0 16px; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 14px 16px; margin: 10px 0; }
+  .mess { color: var(--muted); font-size: .92rem; margin: 0 0 8px; }
+  .skala { display: flex; gap: 6px; flex-wrap: wrap; margin: 6px 0 10px; }
+  .skala label { flex: 1 1 50px; min-width: 48px; text-align: center; border: 1px solid var(--line); border-radius: 8px; padding: 8px 4px; cursor: pointer; background: #faf8f4; user-select: none; }
+  .skala label span { display:block; font-size: .7rem; color: var(--muted); line-height: 1.15; margin-top: 2px; }
+  .skala input { display: none; }
+  .skala input:checked + span.k { color: #fff; }
+  .skala label:has(input:checked) { background: var(--accent); border-color: var(--accent); color: #fff; }
+  .skala label:has(input:checked) span { color: #f3e9dd; }
+  textarea, input[type=text], input[type=date] { width: 100%; border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; font: inherit; background: #fff; }
+  textarea { min-height: 64px; resize: vertical; }
+  .meta { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 10px; }
+  .meta label { font-size: .85rem; color: var(--muted); display: block; }
+  .ziel { display: grid; gap: 8px; }
+  .toolbar { position: sticky; top: 0; z-index: 5; background: var(--bg); padding: 10px 0; border-bottom: 1px solid var(--line); display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+  button { font: inherit; border: 1px solid var(--accent); background: var(--accent); color: #fff; border-radius: 8px; padding: 8px 14px; cursor: pointer; }
+  button.sec { background: #fff; color: var(--accent); }
+  button.ghost { background: transparent; border-color: var(--line); color: var(--muted); }
+  .status { font-size: .85rem; color: var(--muted); margin-left: auto; }
+  .start { display: grid; gap: 14px; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); margin-top: 24px; }
+  .start a { display: block; text-decoration: none; color: inherit; background: var(--card); border: 2px solid var(--line); border-radius: 12px; padding: 22px; }
+  .start a:hover { border-color: var(--accent); }
+  .start a strong { display: block; font-size: 1.15rem; margin-bottom: 6px; }
+  .hint { background: var(--accent2); border-radius: 8px; padding: 10px 12px; font-size: .92rem; }
+  .fehlt { color: var(--warn); font-size: .9rem; }
+  @media print {
+    .toolbar, .noprint { display: none !important; }
+    body { background: #fff; }
+    .card { break-inside: avoid; border-color: #bbb; }
+    textarea { min-height: 40px; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap" id="app"></div>
+<script src="fragen.js"></script>
+<script>
+(function () {
+  const J = window.JG;
+  const params = new URLSearchParams(location.search);
+  const rolle = params.get('rolle');
+  const app = document.getElementById('app');
+  const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+  if (rolle !== 'mitarbeiter' && rolle !== 'chef') {
+    app.innerHTML = `
+      <h1>Jahresgespräch: Vorbereitungsbogen</h1>
+      <p class="sub">Wer füllt aus? Beide Bögen enthalten dieselben Kriterien, damit sich die Einschätzungen später vergleichen lassen.</p>
+      <div class="start">
+        <a href="?rolle=mitarbeiter"><strong>Ich bin Mitarbeiter</strong>Selbsteinschätzung: Wie sehe ich meine Arbeit, den Betrieb und meine Ziele?</a>
+        <a href="?rolle=chef"><strong>Ich bin der Chef</strong>Einschätzung eines Mitarbeiters, plus Selbstkritik zur Zusammenarbeit.</a>
+      </div>
+      <p class="sub" style="margin-top:24px">Alles bleibt im Browser. Am Ende speichert jeder seinen Bogen als Datei und gibt sie weiter. Die Auswertung macht <a href="auswertung.html">auswertung.html</a>.</p>`;
+    return;
+  }
+
+  const R = J.ROLLEN[rolle];
+  const KEY = 'jg_bogen_' + rolle;
+  let data = leer();
+
+  function leer() {
+    return { version: J.VERSION, rolle, meta: {}, leistung: {}, leistung_anm: {}, betrieb: {}, betrieb_anm: {}, offen: {}, ziele: [{}, {}, {}] };
+  }
+
+  function skalaHtml(group, aktuell) {
+    return '<div class="skala">' + J.SKALA.map(s => {
+      const v = String(s.wert);
+      const checked = String(aktuell) === v ? 'checked' : '';
+      return `<label title="${esc(s.text)}"><input type="radio" name="${group}" value="${v}" ${checked}><span class="k">${esc(s.kurz)}</span><span>${esc(s.text.split(',')[0])}</span></label>`;
+    }).join('') + '</div>';
+  }
+
+  function render() {
+    let h = `
+      <div class="toolbar">
+        <button type="button" id="btnExport">Bogen als Datei speichern</button>
+        <button type="button" class="sec" id="btnImport">Datei laden</button>
+        <button type="button" class="sec" id="btnPrint">Drucken</button>
+        <button type="button" class="ghost" id="btnReset">Leeren</button>
+        <input type="file" id="fileImport" accept="application/json,.json" style="display:none">
+        <span class="status" id="status"></span>
+      </div>
+      <h1>${esc(R.titel)}</h1>
+      <p class="sub">${esc(R.untertitel)}</p>
+      <div class="hint noprint">Allein ausfüllen, ehrlich, mit Beispielen aus dem letzten Jahr. Wichtiger als die Zahl ist das Beispiel dazu. Dein Zwischenstand wird automatisch in diesem Browser gespeichert. Am Ende oben auf <b>Bogen als Datei speichern</b> klicken und die Datei weitergeben.</div>
+
+      <h2>Angaben</h2>
+      <div class="card meta">` +
+      J.META[rolle].map(m => `<div><label for="meta_${m.id}">${esc(m.label)}</label><input type="${m.type || 'text'}" id="meta_${m.id}" data-meta="${m.id}" value="${esc(data.meta[m.id])}"></div>`).join('') +
+      `</div>`;
+
+    // Rückblick (erster offener Block)
+    const offen = J.OFFEN[rolle];
+    h += offenBlock(offen[0]);
+
+    // Leistung
+    h += `<h2>${esc(R.leistung)}</h2>
+      <div class="hint noprint">Skala: 5 trifft voll zu · 4 trifft meist zu · 3 teils teils · 2 trifft eher nicht zu · 1 trifft nicht zu · – kann ich nicht beurteilen</div>`;
+    J.KRITERIEN.forEach(k => {
+      h += `<div class="card"><h3>${esc(k.name)}</h3><p class="mess">${esc(k.mess)}</p>
+        ${skalaHtml('leistung:' + k.id, data.leistung[k.id])}
+        <textarea data-anm="leistung_anm:${k.id}" placeholder="Beispiel / Anmerkung">${esc(data.leistung_anm[k.id])}</textarea></div>`;
+    });
+
+    // Betrieb
+    h += `<h2>${esc(R.betrieb)}</h2>`;
+    J.BETRIEB.forEach(b => {
+      h += `<div class="card"><h3>${esc(b.name)}</h3><p class="mess">${esc(b[rolle === 'chef' ? 'chef' : 'ma'])}</p>
+        ${skalaHtml('betrieb:' + b.id, data.betrieb[b.id])}
+        <textarea data-anm="betrieb_anm:${b.id}" placeholder="${rolle === 'chef' ? 'Anmerkung' : 'Was müsste anders sein?'}">${esc(data.betrieb_anm[b.id])}</textarea></div>`;
+    });
+
+    // weitere offene Blöcke
+    for (let i = 1; i < offen.length; i++) h += offenBlock(offen[i]);
+
+    // Ziele
+    h += `<h2>${esc(R.ziele)}</h2>`;
+    for (let i = 0; i < 3; i++) {
+      h += `<div class="card ziel"><h3>Ziel ${i + 1}</h3>` +
+        J.ZIELE[rolle].map(z => `<div><label class="mess">${esc(z.label)}</label><textarea data-ziel="${i}:${z.id}">${esc((data.ziele[i] || {})[z.id])}</textarea></div>`).join('') +
+        `</div>`;
+    }
+
+    h += `<div class="card noprint"><p id="fehlt" class="fehlt"></p>
+      <button type="button" id="btnExport2">Bogen als Datei speichern</button>
+      <p class="mess" style="margin-top:10px">Die Datei (.json) enthält nur deine Antworten. Sie geht an die Person, die das Gespräch führt, und wird dort mit dem anderen Bogen in <code>auswertung.html</code> verglichen.</p></div>`;
+
+    app.innerHTML = h;
+    bind();
+    pruefen();
+  }
+
+  function offenBlock(block) {
+    return `<h2>${esc(block.block)}</h2>` + block.fragen.map(f =>
+      `<div class="card"><h3>${esc(f.text)}</h3><textarea data-offen="${f.id}">${esc(data.offen[f.id])}</textarea></div>`).join('');
+  }
+
+  function bind() {
+    app.querySelectorAll('[data-meta]').forEach(el => el.addEventListener('input', () => { data.meta[el.dataset.meta] = el.value; speichern(); }));
+    app.querySelectorAll('.skala input').forEach(el => el.addEventListener('change', () => {
+      const [grp, id] = el.name.split(':');
+      data[grp][id] = el.value === 'nb' ? 'nb' : Number(el.value);
+      speichern(); pruefen();
+    }));
+    app.querySelectorAll('[data-anm]').forEach(el => el.addEventListener('input', () => {
+      const [grp, id] = el.dataset.anm.split(':');
+      data[grp][id] = el.value; speichern();
+    }));
+    app.querySelectorAll('[data-offen]').forEach(el => el.addEventListener('input', () => { data.offen[el.dataset.offen] = el.value; speichern(); }));
+    app.querySelectorAll('[data-ziel]').forEach(el => el.addEventListener('input', () => {
+      const [i, id] = el.dataset.ziel.split(':');
+      data.ziele[Number(i)] = data.ziele[Number(i)] || {};
+      data.ziele[Number(i)][id] = el.value; speichern();
+    }));
+    document.getElementById('btnExport').onclick = exportieren;
+    document.getElementById('btnExport2').onclick = exportieren;
+    document.getElementById('btnPrint').onclick = () => window.print();
+    document.getElementById('btnImport').onclick = () => document.getElementById('fileImport').click();
+    document.getElementById('fileImport').onchange = e => {
+      const f = e.target.files[0]; if (!f) return;
+      f.text().then(t => {
+        try {
+          const d = JSON.parse(t);
+          if (d.rolle !== rolle) { alert('Diese Datei ist ein Bogen für "' + d.rolle + '", hier wird der Bogen für "' + rolle + '" ausgefüllt.'); return; }
+          data = Object.assign(leer(), d); speichern(); render(); status('Datei geladen.');
+        } catch (err) { alert('Datei konnte nicht gelesen werden.'); }
+      });
+    };
+    document.getElementById('btnReset').onclick = () => {
+      if (confirm('Alle Eingaben in diesem Bogen löschen?')) { data = leer(); localStorage.removeItem(KEY); render(); }
+    };
+  }
+
+  function pruefen() {
+    const fehltL = J.KRITERIEN.filter(k => data.leistung[k.id] == null).length;
+    const fehltB = J.BETRIEB.filter(b => data.betrieb[b.id] == null).length;
+    const el = document.getElementById('fehlt');
+    if (!el) return;
+    el.textContent = (fehltL + fehltB) ? `Noch nicht bewertet: ${fehltL} Leistungskriterien, ${fehltB} Themen zum Betrieb. Du kannst trotzdem speichern.` : 'Alle Bewertungen sind ausgefüllt.';
+    if (!(fehltL + fehltB)) el.style.color = 'var(--ok)'; else el.style.color = 'var(--warn)';
+  }
+
+  function speichern() {
+    try { localStorage.setItem(KEY, JSON.stringify(data)); status('Zwischenstand gespeichert ' + new Date().toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' })); } catch (e) {}
+  }
+  function status(t) { const s = document.getElementById('status'); if (s) s.textContent = t; }
+
+  function exportieren() {
+    data.exportiert = new Date().toISOString();
+    const name = (data.meta.name || 'ohne-name').toLowerCase().replace(/[^a-z0-9äöüß]+/gi, '-').replace(/^-|-$/g, '');
+    const datum = data.meta.datum || new Date().toISOString().slice(0, 10);
+    const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = `bogen-${rolle}-${name}-${datum}.json`;
+    document.body.appendChild(a); a.click(); a.remove();
+    status('Datei gespeichert: ' + a.download);
+  }
+
+  try {
+    const alt = localStorage.getItem(KEY);
+    if (alt) data = Object.assign(leer(), JSON.parse(alt));
+  } catch (e) {}
+  if (!data.meta.datum) data.meta.datum = new Date().toISOString().slice(0, 10);
+  render();
+})();
+</script>
+</body>
+</html>
