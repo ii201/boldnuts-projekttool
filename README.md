@@ -13,7 +13,21 @@ Es werden keine Daten irgendwohin geschickt.
 | `bogen.html` | Der Bogen. Startseite fragt, wer ausfüllt. Direktlinks: `bogen.html?rolle=mitarbeiter` und `bogen.html?rolle=chef` |
 | `auswertung.html` | Beide ausgefüllten Bögen laden, Vergleich, Gesprächsagenda, Druck und Markdown-Export |
 | `fragen.js` | Alle Kriterien, Fragen und Texte an einer Stelle. Hier anpassen, beide Seiten übernehmen es |
+| `druck/` | Fertige PDFs zum Ausdrucken, je Profil und Rolle (für alle, die lieber auf Papier ausfüllen) |
 | `ausgefuellt/` | Platz für die zurückgegebenen Bogen-Dateien (steht in `.gitignore`, landet nicht auf GitHub) |
+
+## Profile
+
+Die Leistungskriterien unterscheiden sich nach Arbeitsbereich. Die Startseite fragt danach, oder per Link:
+
+| Profil | Link | Kriterien |
+| --- | --- | --- |
+| Tischler | `bogen.html?rolle=chef&profil=tischler&anrede=m` | Qualität, Tempo, Maschinen, Material, Arbeitssicherheit, Montage … |
+| Technische Planung | `bogen.html?rolle=chef&profil=planung&anrede=w` | Zeichnungen, Konstruktion, Fusion/CAD, Stücklisten/AV, Abstimmung mit der Werkstatt … |
+
+`anrede=m` oder `anrede=w` steuert die Formulierung im Chef-Bogen (er/sie). Die Auswertung erkennt Profil und Anrede aus den Dateien.
+
+**Papier statt Bildschirm:** Wer den Bogen auf Papier ausfüllt, nutzt die PDFs in `druck/`. Für die Auswertung werden die Kreuze und Notizen danach in `bogen.html` übertragen und als Datei gespeichert. Das dauert etwa zehn Minuten.
 
 ## Ablauf
 

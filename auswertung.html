@@ -69,7 +69,8 @@
 (function () {
   const J = window.JG;
   const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-  let ma = null, chef = null, sortDiff = true;
+  let ma = null, chef = null, sortDiff = true, profil = 'tischler', anrede = 'm';
+  const T = t => J.anrede(J.txt(t, profil), anrede);
   const drop = document.getElementById('drop'), files = document.getElementById('files'), out = document.getElementById('out');
 
   drop.addEventListener('click', e => { if (e.target.tagName !== 'INPUT') files.click(); });
@@ -104,7 +105,7 @@
   }
   function richtung(a, b, art) {
     if (a === null || b === null || a === 'nb' || b === 'nb' || a === b) return '';
-    if (art === 'leistung') return a > b ? 'Mitarbeiter sieht sich besser' : 'Chef sieht ihn besser';
+    if (art === 'leistung') return a > b ? 'Mitarbeiter sieht sich besser' : T('Chef sieht {ihn} besser');
     return a > b ? 'Mitarbeiter zufriedener als der Chef annimmt' : 'Chef sieht es positiver als der Mitarbeiter';
   }
   function zeilen(liste, grp, anmGrp, art) {
@@ -129,7 +130,7 @@
 
   function tabelle(rows, spalteA, spalteB) {
     return `<table><thead><tr><th>Kriterium</th><th>${spalteA}</th><th>${spalteB}</th><th>Einordnung</th><th class="anmth">Anmerkungen</th></tr></thead><tbody>` +
-      rows.map(r => `<tr class="r${r.v.kat}"><td><b>${esc(r.k.name)}</b>${r.k.mess ? `<br><small style="color:var(--muted)">${esc(r.k.mess)}</small>` : ''}</td>
+      rows.map(r => `<tr class="r${r.v.kat}"><td><b>${esc(T(r.k.name))}</b>${r.k.mess ? `<br><small style="color:var(--muted)">${esc(T(r.k.mess))}</small>` : ''}</td>
         <td class="num">${zeig(r.a)}</td><td class="num">${zeig(r.b)}</td>
         <td>${tag(r.v)}${r.r ? `<br><small style="color:var(--muted)">${r.r}</small>` : ''}</td>
         <td class="anm">${r.anmA ? `<b>MA:</b> ${esc(r.anmA)}<br>` : ''}${r.anmB ? `<b>Chef:</b> ${esc(r.anmB)}` : ''}</td></tr>`).join('') +
@@ -154,19 +155,22 @@
       out.innerHTML = (ma || chef) ? `<p class="sub">Ein Bogen fehlt noch. ${ma ? 'Der Chef-Bogen' : 'Der Mitarbeiter-Bogen'} wird für den Vergleich gebraucht.</p>` : '';
       return;
     }
-    const L = zeilen(J.KRITERIEN, 'leistung', 'leistung_anm', 'leistung');
+    profil = ma.profil || chef.profil || 'tischler'; anrede = chef.anrede || ma.anrede || 'm';
+    const L = zeilen(J.kriterien(profil), 'leistung', 'leistung_anm', 'leistung');
     const B = zeilen(J.BETRIEB, 'betrieb', 'betrieb_anm', 'betrieb');
     const zL = zaehlen(L), zB = zaehlen(B);
     const nameMa = ma.meta.name || '', nameChef = chef.meta.name || '';
     const warn = nameMa && nameChef && nameMa.trim().toLowerCase() !== nameChef.trim().toLowerCase()
       ? `<div class="warn">Achtung: Der Mitarbeiter-Bogen ist von „${esc(nameMa)}“, der Chef-Bogen bewertet „${esc(nameChef)}“. Passen die Dateien zusammen?</div>` : '';
+    const warnP = (ma.profil || 'tischler') !== (chef.profil || 'tischler')
+      ? `<div class="warn">Achtung: Die Bögen haben verschiedene Profile (${esc(ma.profil || 'tischler')} und ${esc(chef.profil || 'tischler')}). Die Leistungskriterien passen dann nicht zusammen.</div>` : '';
 
     // Agenda
     const agenda = [];
-    L.filter(r => r.v.kat === 2).forEach(r => agenda.push(`<b>${esc(r.k.name)}</b>: Mitarbeiter ${r.a}, Chef ${r.b}. ${r.r}. Woher kommt der unterschiedliche Blick?`));
-    B.filter(r => r.v.kat === 2).forEach(r => agenda.push(`<b>${esc(r.k.name)}</b>: Mitarbeiter ${r.a}, Chef ${r.b}. ${r.r}.`));
-    L.filter(r => r.v.kat === 0 && typeof r.a === 'number' && r.a <= 2).forEach(r => agenda.push(`<b>${esc(r.k.name)}</b>: Beide sehen hier ein Problem (${r.a}). Was ändern wir konkret?`));
-    L.filter(r => r.v.kat === 0 && typeof r.a === 'number' && r.a >= 5).forEach(r => agenda.push(`<b>${esc(r.k.name)}</b>: Beide geben 5. Aussprechen, nicht übergehen.`));
+    L.filter(r => r.v.kat === 2).forEach(r => agenda.push(`<b>${esc(T(r.k.name))}</b>: Mitarbeiter ${r.a}, Chef ${r.b}. ${r.r}. Woher kommt der unterschiedliche Blick?`));
+    B.filter(r => r.v.kat === 2).forEach(r => agenda.push(`<b>${esc(T(r.k.name))}</b>: Mitarbeiter ${r.a}, Chef ${r.b}. ${r.r}.`));
+    L.filter(r => r.v.kat === 0 && typeof r.a === 'number' && r.a <= 2).forEach(r => agenda.push(`<b>${esc(T(r.k.name))}</b>: Beide sehen hier ein Problem (${r.a}). Was ändern wir konkret?`));
+    L.filter(r => r.v.kat === 0 && typeof r.a === 'number' && r.a >= 5).forEach(r => agenda.push(`<b>${esc(T(r.k.name))}</b>: Beide geben 5. Aussprechen, nicht übergehen.`));
     if (wert(ma, 'offen', 'vb_drei') || wert(ma, 'offen', 'vb_idee')) agenda.push('Verbesserungsvorschläge des Mitarbeiters durchgehen. Jeder Vorschlag bekommt eine Antwort: Ja, Nein mit Grund, oder Prüfen bis wann.');
     if (wert(chef, 'offen', 'an_schiebe')) agenda.push('Das Thema, das der Chef vor sich herschiebt, ansprechen.');
     agenda.push('Ziele abgleichen: Was der Mitarbeiter will und was der Chef vorhat, auf höchstens drei gemeinsame Ziele bringen.');
@@ -183,8 +187,8 @@
         <button type="button" class="sec" id="btnSort">${sortDiff ? 'In Bogen-Reihenfolge zeigen' : 'Nach Abstand sortieren'}</button>
       </div>
       <h1>Auswertung Jahresgespräch: ${esc(nameMa || nameChef)}</h1>
-      <p class="sub">${esc(ma.meta.taetigkeit || chef.meta.taetigkeit || '')} · Mitarbeiter-Bogen vom ${esc(ma.meta.datum)} · Chef-Bogen vom ${esc(chef.meta.datum)}</p>
-      ${warn}
+      <p class="sub">${esc(ma.meta.taetigkeit || chef.meta.taetigkeit || '')} · Profil: ${esc(J.PROFILE[profil].name)} · Mitarbeiter-Bogen vom ${esc(ma.meta.datum)} · Chef-Bogen vom ${esc(chef.meta.datum)}</p>
+      ${warn}${warnP}
 
       <h2>Auf einen Blick: Leistung</h2>
       ${kpis(zL, L)}
@@ -207,8 +211,8 @@
 
       <h2>Weitere Antworten</h2>
       <div class="zwei">
-        <div class="card"><small>Mitarbeiter</small>${restMa.map(f => `<h3>${esc(f.text)}</h3>${antwort(ma, f.id)}`).join('')}</div>
-        <div class="card"><small>Chef</small>${restChef.map(f => `<h3>${esc(f.text)}</h3>${antwort(chef, f.id)}`).join('')}</div>
+        <div class="card"><small>Mitarbeiter</small>${restMa.map(f => `<h3>${esc(T(f.text))}</h3>${antwort(ma, f.id)}`).join('')}</div>
+        <div class="card"><small>Chef</small>${restChef.map(f => `<h3>${esc(T(f.text))}</h3>${antwort(chef, f.id)}`).join('')}</div>
       </div>
 
       <h2>Ziele für das nächste Jahr</h2>
@@ -240,7 +244,7 @@
     m += `Mitarbeiter-Bogen vom ${ma.meta.datum || '?'}, Chef-Bogen vom ${chef.meta.datum || '?'}\n\n`;
     m += `## Gesprächsagenda\n\n` + agenda.map((a, i) => `${i + 1}. ${strip(a)}`).join('\n') + '\n\n';
     const tab = rows => `| Kriterium | Mitarbeiter | Chef | Einordnung | Anmerkungen |\n| --- | --- | --- | --- | --- |\n` +
-      rows.map(r => `| ${r.k.name} | ${w(r.a)} | ${w(r.b)} | ${r.v.text}${r.r ? ' (' + r.r + ')' : ''} | ${[r.anmA ? 'MA: ' + r.anmA : '', r.anmB ? 'Chef: ' + r.anmB : ''].filter(Boolean).join(' / ').replace(/\n/g, ' ')} |`).join('\n') + '\n\n';
+      rows.map(r => `| ${T(r.k.name)} | ${w(r.a)} | ${w(r.b)} | ${r.v.text}${r.r ? ' (' + r.r + ')' : ''} | ${[r.anmA ? 'MA: ' + r.anmA : '', r.anmB ? 'Chef: ' + r.anmB : ''].filter(Boolean).join(' / ').replace(/\n/g, ' ')} |`).join('\n') + '\n\n';
     m += `## Leistung\n\n` + tab(L) + `## Betrieb und Zusammenarbeit\n\n` + tab(B);
     m += `## Offene Antworten\n\n`;
     J.PAARE.forEach(p => { m += `### ${p.titel}\n\n**Mitarbeiter:** ${wert(ma, 'offen', p.ma) || '–'}\n\n**Chef:** ${wert(chef, 'offen', p.chef) || '–'}\n\n`; });
